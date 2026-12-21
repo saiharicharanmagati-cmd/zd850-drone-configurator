@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZD850 mission configurator</title>
+<meta name="claude:search" content="An interactive 3D configurator for a ZD850 hexacopter built in SolidCraft. Turn components such as the 6S 15 Ah battery, Jetson Orin NX, a RealSense D455 hung under the frame on a 360 degree pan servo, telemetry radio, Remote ID, airspeed sensor and BME280 on or off and watch the all-up weight and centre of gravity update. Dark carbon product page with a 3D model, a top-view balance plot, a full parts table and the STL file list.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#101215;--panel:#181b1f;--line:#2a2e34;--ink:#eef0f2;--dim:#9aa3ad;--red:#ff4a3d;--steel:#c9ced4}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+h1,h2,h3{line-height:1.05;margin:0;font-weight:800}
+h2{font-size:clamp(28px,3.6vw,44px);margin-bottom:12px}
+h3{font-size:18px;font-weight:600}
+p{margin:0 0 10px}
+.band{padding-block:clamp(28px,4vw,64px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:auto}
+.muted{color:var(--dim)}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:#4a515a}
+button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--red);outline-offset:2px}
+nav{position:sticky;top:0;z-index:5;display:flex;gap:18px;align-items:center;padding:10px max(4vw,16px);background:#0b0c0eeb;border-bottom:1px solid var(--line);flex-wrap:wrap}
+nav b{font-weight:800;font-size:18px;margin-right:auto}
+nav b span{color:var(--red)}
+nav a{text-decoration:none;color:var(--dim)}nav a:hover{color:var(--ink)}
+#build{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:calc(100vh - 58px);border-bottom:1px solid var(--line)}
+#stage{position:relative;background:radial-gradient(120% 90% at 50% 30%,#2a2f36 0,#15171a 55%,#0d0e10 100%);min-height:520px;overflow:hidden}
+#c{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none}
+#hero{position:absolute;left:clamp(16px,3vw,36px);top:clamp(16px,3vw,32px);pointer-events:none;max-width:420px;transition:transform .3s ease,opacity .3s ease}
+#hero h1{font-size:clamp(22px,2.4vw,30px);transition:font-size .3s ease}
+#hero p{color:var(--dim);font-size:13px;line-height:1.4;margin-top:6px;max-width:380px;transition:font-size .3s ease,margin-top .3s ease,opacity .3s ease}
+#stage.loaded #hero{top:14px;left:16px;max-width:340px;background:#101215b8;border:1px solid #2a2e3499;border-radius:10px;padding:8px 12px;backdrop-filter:blur(6px)}
+#stage.loaded #hero h1{font-size:16px;line-height:1.2}
+#stage.loaded #hero p{font-size:11px;line-height:1.3;margin-top:3px;max-width:none;opacity:.85}
+#views{position:absolute;left:16px;bottom:16px;display:flex;gap:8px;flex-wrap:wrap;right:16px}
+#views button{background:#181b1fd9}
+#views button[aria-pressed=true]{background:var(--red);border-color:var(--red)}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim)}
+#tip{position:absolute;pointer-events:none;background:#000c;border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:14px;display:none;white-space:nowrap}
+#card{position:absolute;right:16px;bottom:76px;width:min(380px,calc(100% - 32px));background:#181b1ff2;border:1px solid var(--line);border-radius:12px;padding:16px;display:none}
+#card h3{margin-bottom:6px;padding-right:40px}
+#card .x{position:absolute;right:8px;top:8px;min-height:36px;padding:0 10px}
+#card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 0;font-size:14px}
+#card dt{color:var(--dim)}#card dd{margin:0}
+#card input{width:96px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+#side{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;max-height:calc(100vh - 58px);position:sticky;top:58px}
+#stats{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+#stats div{background:var(--panel);padding:12px 16px}
+#stats small{display:block;color:var(--dim);font-size:13px}
+#stats strong{font-size:24px;font-weight:800}
+#stats .bad{color:var(--red)}
+#presets{display:flex;gap:8px;padding:12px 16px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+#presets button{flex:1}
+#list{overflow:auto;padding:4px 0 16px}
+#list h4{margin:14px 16px 4px;font-size:13px;color:var(--dim);font-weight:500}
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:6px 16px;cursor:pointer}
+.row:hover,.row.sel{background:#22262b}
+.row .n{font-size:15px;line-height:1.25}
+.row .n small{display:block;color:var(--dim);font-size:13px}
+.row .m{font-variant-numeric:tabular-nums;color:var(--steel);font-size:14px}
+.sw{position:relative;width:44px;height:26px;flex:none}
+.sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.sw span{position:absolute;inset:0;border-radius:13px;background:#3a3f46;transition:background .15s}
+.sw span::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw input:checked+span{background:var(--red)}
+.sw input:checked+span::after{transform:translateX(18px)}
+.sw input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
+#balance .grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+#plot{width:100%;aspect-ratio:1;max-height:620px;display:block}
+.big{font-size:clamp(40px,6vw,72px);font-weight:800;line-height:1}
+.big small{font-size:18px;color:var(--dim);font-weight:500}
+.bars{margin-top:18px}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 78px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar i{display:block;height:14px;background:var(--steel);border-radius:3px}
+.bar.hot i{background:var(--red)}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.note{border-left:3px solid var(--red);padding:8px 14px;background:#181b1f;margin-top:18px;font-size:15px}
+#parts{background:#0b0c0e;border-block:1px solid var(--line)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:500;font-size:13px}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.off td{color:#5d646d}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:10px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+.tag.est{border-color:#6b4a2a;color:#e6b07a}
+#files .cols{columns:3 260px;column-gap:28px}
+#files .g{break-inside:avoid;margin-bottom:18px}
+#files ul{list-style:none;padding:0;margin:6px 0 0;font-size:14px}
+#files li{padding:3px 0;border-bottom:1px solid #1f2328;display:flex;gap:8px;justify-content:space-between}
+#files code{color:var(--steel);overflow-wrap:anywhere}
+footer{padding:28px max(4vw,16px);color:var(--dim);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:900px){#build{grid-template-columns:1fr}#stage{min-height:62vh}#side{position:static;max-height:none;border-left:0;border-top:1px solid var(--line)}#balance .grid{grid-template-columns:1fr}}
+@media(max-width:600px){#hero p{display:none}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim)}.stack td:empty{display:none}.bar{grid-template-columns:84px minmax(0,1fr) 64px}}
+@media(prefers-reduced-motion:reduce){.sw span,.sw span::after,#hero,#hero h1,#hero p{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav><b>ZD850 <span>/</span> mission build v5</b><a href="#build">Build</a><a href="#balance">Balance</a><a href="#parts">Parts</a><a href="#files">STL files</a></nav>
+
+<section id="build">
+  <div id="stage">
+    <canvas id="c" aria-label="3D model of the ZD850 hexacopter. Drag to turn, scroll to zoom, click a part to see its details."></canvas>
+    <div id="hero"><h1>ZD850 hexacopter, mission build</h1><p>850 mm carbon hexacopter modelled in SolidCraft, with the RealSense D455 on a 360° pan servo under the centre plate. Add or remove each component on the right; weight and balance update as you go.</p></div>
+    <div id="load">Loading the SolidCraft model…</div>
+    <div id="tip"></div>
+    <div id="card" role="dialog" aria-live="polite"><button class="x" id="cardx" aria-label="Close">✕</button><h3 id="cname"></h3><p id="cwhere" class="muted"></p><dl id="cdl"></dl></div>
+    <div id="views">
+      <button id="v-iso" aria-pressed="true">3/4 view</button><button id="v-front">Front</button><button id="v-side">Side</button><button id="v-top">Top</button>
+      <button id="v-exp" aria-pressed="false">Explode</button><button id="v-cg" aria-pressed="true">Show CG</button>
+    </div>
+  </div>
+  <aside id="side">
+    <div id="stats">
+      <div><small>All-up weight</small><strong id="s-auw">–</strong></div>
+      <div><small>CG off centre</small><strong id="s-cg">–</strong></div>
+      <div><small>Battery position</small><strong id="s-bat">–</strong></div>
+      <div><small>Thrust per motor for 2:1</small><strong id="s-thr">–</strong></div>
+    </div>
+    <div id="presets"><button id="p-frame">Bare frame</button><button id="p-fly">Flight-ready</button><button id="p-all">Full mission</button></div>
+    <div id="list"></div>
+  </aside>
+</section>
+
+<section id="balance" class="band"><div class="wrap grid">
+  <svg id="plot" viewBox="-470 -470 940 940" role="img" aria-label="Top view of the drone with each component's centre of mass and the overall centre of gravity"></svg>
+  <div>
+    <h2 id="b-title">Balanced on the centre of the motor circle</h2>
+    <p class="muted">Each dot is a component's centre of mass from the CAD, sized by weight. The red cross is the drone's centre of gravity. The battery sits dead centre; the Jetson is placed to cancel what the D455 pan unit, battery lead and mast sensors pull. If you change a weight, the battery can still slide on its straps to re-balance.</p>
+    <div class="big" id="b-off">–</div>
+    <p class="muted" id="b-hint"></p>
+    <button id="b-trim">Slide battery to balance</button> <button id="b-reset">Back to built position</button>
+    <div class="bars" id="bars"></div>
+    <div class="note" id="b-thrust"></div>
+  </div>
+</div></section>
+
+<section id="parts" class="band"><div class="wrap">
+  <h2>Every part on the drone</h2>
+  <p class="muted">Masses marked <span class="tag est">estimate</span> are not on the maker's page; click any row in the builder to type the real weight and the balance updates.</p>
+  <div class="scroll"><table class="stack" id="ptable"><thead><tr><th>Component</th><th>Group</th><th>Qty</th><th>Size</th><th class="num">Mass</th><th>Source</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section id="files" class="band"><div class="wrap">
+  <h2>STL files</h2>
+  <p class="muted">Saved on this laptop in <code>zd850_v5\stls\</code>, one file per part (each in its place on the drone, so files opened together line up), plus <code>zd850_v5\zd850_v5_complete.step</code>. Screws and nuts are modelled to size for fit checks; buy them.</p>
+  <div class="cols" id="flist"></div>
+</div></section>
+
+<footer>Built in SolidCraft 0.67.1 from the ZD850 spec (850 mm wheelbase, 1500 g frame, 556 mm tall) and the component makers' pages. Sizes and weights the makers do not state are estimates and are marked. Version 5: the D455 pan unit hangs under the centre plate and the battery is the 6S 15 Ah pack MultiD uses. Cables and the pitot tubing are not modelled.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// where each component sits and how it is held (from the SolidCraft build)
+const INFO = {
+  plates:["Centre frame","Two 2 mm carbon plates 30 mm apart on four M3 standoffs. Four slots in the top plate take the battery straps."],
+  arms:["Centre frame","Six Ø25/23 carbon arms in root clamps with red folding hinge sleeves; motor mounts with M3 holes on 16, 19, 25 and 30 mm circles."],
+  gear:["Under the frame","Four splayed Ø16 legs in square mounts, two cross braces, T-feet and two 450 mm skids with foam rings."],
+  motors:["Arm tips, 425 mm out","Six 4006 motors on the motor mounts."],
+  props:["On the motors","Six 16 in two-blade props; 18.6 mm between neighbouring tips."],
+  escs:["On each arm","Finned ESC strapped on top of each arm tube."],
+  fc:["Between the plates, centre","Flight controller with its IMU cube on the CG axis."],
+  pdb:["Between the plates, front","Power board on four posts."],
+  gnss:["Rear centre line, top plate","Moved onto the centre line (0, +90 mm) so it doesn't pull the CG sideways; the airspeed sensor and BME280 ride on its mast."],
+  sik:["Between the plates, rear","Holybro SiK V3 behind the flight controller. Coax to an upright antenna on the bottom plate's rear-left corner."],
+  rid:["Between the plates, rear edge","Holybro Remote ID in its case; antenna upright on the rear-right corner, mirroring the SiK antenna."],
+  battery:["Top plate, along the arms' X axis","The 6S 15 Ah semi-solid-state pack MultiD uses on the HEX, 195 × 75 × 62 mm, just under 2 kg (1950 g). The shape is from their pictures; their page gives no size. Lies along X exactly on the centre (0, 0); the other components are placed around it so the CG lands on the motor-circle centre. One XT90 lead leaves the +X end."],
+  straps:["Around the battery","Two 20 mm straps loop over the 75 mm pack and under the top plate through four slots, moved in to suit the narrower pack."],
+  jetson:["Under the bottom plate, just behind centre","Hangs fan-down on four M3 × 10 standoffs at (−11.5, +73.6 mm), I/O facing back, between the landing-gear leg mounts. Its position was solved so that, with the battery dead centre, the CG sits exactly on the motor-circle centre."],
+  jmount:["Jetson to bottom plate","Four aluminium M3 × 10 standoffs."],
+  d455:["Under the front of the bottom plate, on the centre line","Hangs upside down in the pan cradle, lenses forward, 69 to 98 mm below the plate, held by a 1/4-20 screw in its tripod socket. A full 360° pan was checked clear of the legs, braces and every other part. Flip the image in the RealSense SDK."],
+  servo:["Under the front of the bottom plate","MG996R upside down, shaft down at (0, −115 mm), held by 4 × M3 × 8 screws through its tabs into the printed mount; drives the D455 cradle."],
+  panmount:["Bottom plate to servo to D455","Printed servo mount (base 36 × 66 with two pillars) bolted under the bottom plate, and the pan cradle: flange, hollow Ø16 mast and a cradle plate with three lips."],
+  horn:["On the servo spline","Aluminium 25 mm disc horn, fixed by an M3 centre screw; the cradle bolts to it."],
+  fasteners:["Throughout the pan unit","4 × M3 × 12 + 4 nuts (mount to plate), 4 × M3 × 8 (servo tabs), 4 × M2.5 × 6 (horn to cradle), 1 × M3 horn screw, 1 × 1/4-20 × 3/8 in (D455 tripod socket)."],
+  airspeed:["On the GNSS mast, 145 mm up","DLVR module on the left arm of the bracket; PT40 pitot on the right arm pointing forward, above the props' plane."],
+  airbracket:["On the GNSS mast","Collar clamp with an 88 mm cross arm."],
+  bme:["On the GNSS mast, in the shield","BME280 breakout inside a three-disc vented shield, away from the battery and ESC heat."],
+  bmeshield:["On the GNSS mast","Three Ø50 discs on posts, clamped to the mast."],
+};
+const MOUNTS = {jmount:["jetson"], panmount:["d455","servo"], horn:["servo","d455"], fasteners:["d455","servo"], airbracket:["airspeed"], bmeshield:["bme"], straps:["battery"]};
+const GROUPS = ["Airframe","Propulsion","Avionics","Power","Payload","Compute","Sensors"];
+const PRESETS = {"p-frame":["plates","arms","gear"], "p-fly":["plates","arms","gear","motors","props","escs","fc","pdb","gnss","sik","rid","battery"]};
+const COL = {BottomPlate:0x1b1d21,TopPlate:0x1b1d21,Standoff:0x8a9099,ArmClamp:0x26292e,HingeSleeve:0xd8322b,ArmTube:0x202226,
+  ESC:0x2b2e33,MotorMount:0x2b2e33,Motor:0xc4c9cf,Propeller:0x2a2c30,FlightController:0xe2e5e8,PowerBoard:0x2f6d46,
+  SiKRadio:0x2f62c9,SiKAntenna:0x111214,RemoteID:0x3a3e44,RIDAntenna:0x111214,Battery:0x2e3540,BatteryStrap:0xd8322b,
+  BatteryLead:0xd8322b,DampPlateUpper:0x1b1d21,DampPlateLower:0x1b1d21,Damper:0x111214,GimbalYoke:0x2b2e33,SensorBall:0x4a5058,
+  LegMount:0x26292e,Leg:0x202226,FootTee:0x26292e,GearBrace:0x26292e,Skid:0x202226,FoamRing:0xd8322b,EndCap:0x111214,
+  JetsonCarrier:0x2f6d46,JetsonModule:0xaeb4bb,JetsonIO:0x9aa0a8,JetsonStandoff:0xc4c9cf,ServoMount:0xe8e8e6,Servo:0x151617,
+  PanMount:0xe8e8e6,D455:0xa9afb6,GNSSMast:0x8a9099,GNSSPuck:0xe2e5e8,AirspeedBracket:0xe8e8e6,AirspeedModule:0x151617,
+  PitotTube:0xc4c9cf,BME280Shield:0xe8e8e6,BME280:0x6b3fa0,ServoHorn:0xc4c9cf,
+  ScrewMountM3:0x8a9099,NutM3:0x8a9099,ScrewTabM3:0x8a9099,ScrewHornM25:0x8a9099,ScrewHornCentre:0x8a9099,ScrewTripod:0x8a9099};
+const base = n => n.split(" (")[0].replace(/_\d+$/, "");
+
+let M, comps = {}, order = [], on = {}, mass = {}, slid = null, sel = null;
+const parts = [], props = [];
+
+// --------------------------------------------------------------- state kept across a page reload
+function snapshot(){ return {on, mass, slid}; }
+window.claude?.hot?.snapshot?.(snapshot);
+
+// --------------------------------------------------------------- 3D scene
+const stage = $("stage"), canvas = $("c");
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, 1, 5, 20000);
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.minDistance = 300; controls.maxDistance = 6000;
+const TARGET = new THREE.Vector3(0, -60, 0);
+controls.target.copy(TARGET);
+scene.add(new THREE.HemisphereLight(0xe6ecf4, 0x0b0c0e, 0.8));
+const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(900, 1600, 900); scene.add(sun);
+const rim = new THREE.DirectionalLight(0xff8a80, 0.35); rim.position.set(-1200, 300, -900); scene.add(rim);
+const cgMark = new THREE.Group();
+cgMark.add(new THREE.Mesh(new THREE.SphereGeometry(9, 24, 16), new THREE.MeshBasicMaterial({color:0xff4a3d, depthTest:false})));
+const cgLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,-420,0), new THREE.Vector3(0,320,0)]),
+  new THREE.LineDashedMaterial({color:0xff4a3d, dashSize:10, gapSize:8, depthTest:false, transparent:true, opacity:0.8}));
+cgLine.computeLineDistances(); cgMark.add(cgLine); cgMark.renderOrder = 10; cgMark.children.forEach(o => o.renderOrder = 10);
+scene.add(cgMark);
+
+const VIEWS = {"v-iso":[1250,700,1250], "v-front":[0,80,2100], "v-side":[2100,80,0], "v-top":[0,2300,1]};
+let camFrom = null, camTo = null, camT = 1;
+function goView(id){
+  camFrom = camera.position.clone(); camTo = new THREE.Vector3(...VIEWS[id]).add(TARGET); camT = reduce ? 1 : 0;
+  if (reduce) camera.position.copy(camTo);
+  controls.target.copy(TARGET);
+  for (const k in VIEWS) $(k).setAttribute("aria-pressed", k === id);
+}
+camera.position.set(...VIEWS["v-iso"]).add(TARGET);
+
+const decode = (b64, T) => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new T(u.buffer); };
+
+function build(){
+  for (const b of M.bodies) {
+    const q = decode(b.p, Int16Array), pos = new Float32Array(q.length);
+    for (let i = 0; i < q.length; i++) pos[i] = q[i] / 10;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.setIndex(new THREE.BufferAttribute(decode(b.i, Uint16Array), 1));
+    geo.computeBoundingBox();
+    const center = geo.boundingBox.getCenter(new THREE.Vector3());
+    geo.translate(-center.x, -center.y, -center.z); geo.computeVertexNormals();
+    const col = COL[base(b.n)] ?? 0x555a60, dark = col < 0x40404a;
+    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color:new THREE.Color(col).convertSRGBToLinear(),
+      roughness:dark ? 0.45 : 0.55, metalness:dark ? 0.25 : 0.2, transparent:true, opacity:1}));
+    mesh.userData.c = b.c;
+    const node = new THREE.Group(); node.position.copy(center); node.add(mesh); scene.add(node);
+    const radial = new THREE.Vector3(center.x, 0, center.z);
+    const up = ["gear","jetson","jmount","d455","servo","panmount","horn","fasteners"].includes(b.c) ? -1 : 1;
+    const off = b.c === "plates" ? new THREE.Vector3(0, base(b.n) === "TopPlate" ? 120 : 0, 0)
+      : radial.length() > 1 ? radial.normalize().multiplyScalar(130).add(new THREE.Vector3(0, up * 90, 0)) : new THREE.Vector3(0, up * 160, 0);
+    parts.push({node, mesh, c:b.c, center, off});
+    if (base(b.n) === "Propeller") {
+      const disc = new THREE.Mesh(new THREE.RingGeometry(14, 203, 64).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.05, depthWrite:false, side:THREE.DoubleSide}));
+      node.add(disc); props.push({mesh, c:b.c});
+    }
+  }
+  $("load").remove();
+  stage.classList.add("loaded");
+}
+
+function resize(){ const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+const ro = new ResizeObserver(resize); ro.observe(stage); resize();
+
+let explode = 0, explodeTo = 0;
+const ease = t => t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+let prev = performance.now();
+function tick(now){
+  const dt = Math.min((now - prev) / 1000, 0.05); prev = now;
+  if (explode !== explodeTo) { const s = reduce ? 1 : dt * 1.6; explode = explodeTo > explode ? Math.min(explodeTo, explode + s) : Math.max(explodeTo, explode - s); }
+  const e = ease(explode), sh = batteryShift();
+  for (const p of parts) {
+    p.node.position.copy(p.center).addScaledVector(p.off, e);
+    if (p.c === "battery" || p.c === "straps") { p.node.position.x += sh[0]; p.node.position.z -= sh[1]; }
+  }
+  if (!reduce) for (const [k, pr] of props.entries()) pr.mesh.rotation.y += dt * (k % 2 ? -9 : 9);
+  if (camT < 1) { camT = Math.min(1, camT + dt * 1.8); camera.position.lerpVectors(camFrom, camTo, ease(camT)); }
+  controls.update(); renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+
+// picking
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function pick(ev){
+  const r = canvas.getBoundingClientRect();
+  ndc.set((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(parts.filter(p => p.node.visible).map(p => p.mesh))[0];
+  return hit ? hit.object.userData.c : null;
+}
+let downAt = null;
+canvas.addEventListener("pointerdown", ev => downAt = [ev.clientX, ev.clientY]);
+canvas.addEventListener("pointerup", ev => {
+  if (!downAt || Math.hypot(ev.clientX - downAt[0], ev.clientY - downAt[1]) > 5 || !M) return;
+  select(pick(ev));
+});
+canvas.addEventListener("pointermove", ev => {
+  if (!M || ev.buttons) { $("tip").style.display = "none"; return; }
+  const c = pick(ev), r = stage.getBoundingClientRect(), tip = $("tip");
+  if (!c) { tip.style.display = "none"; canvas.style.cursor = ""; return; }
+  canvas.style.cursor = "pointer"; tip.textContent = comps[c].name; tip.style.display = "block";
+  tip.style.left = Math.min(ev.clientX - r.left + 14, r.width - tip.offsetWidth - 8) + "px"; tip.style.top = (ev.clientY - r.top + 14) + "px";
+});
+canvas.addEventListener("pointerleave", () => $("tip").style.display = "none");
+
+// --------------------------------------------------------------- weight and balance
+const isOn = id => MOUNTS[id] ? MOUNTS[id].some(o => on[o]) : !!on[id];
+const isEst = id => /estimate/.test(comps[id].source);
+function batteryShift(){ return slid ?? [0, 0]; }           // extra slide from the built position, mm (x, y)
+function cgOf(ids){
+  let m = 0; const s = [0, 0, 0];
+  for (const id of ids) { const c = comps[id], w = mass[id], p = c.cg.slice();
+    if (id === "battery" || id === "straps") { p[0] += batteryShift()[0]; p[1] += batteryShift()[1]; }
+    m += w; for (let k = 0; k < 3; k++) s[k] += w * p[k]; }
+  return {m, cg:s.map(v => m ? v / m : 0)};
+}
+function trimNeeded(){
+  if (!isOn("battery")) return null;
+  const ids = order.filter(isOn), {m, cg} = cgOf(ids), mb = mass.battery + (isOn("straps") ? mass.straps : 0);
+  const sh = batteryShift();
+  return [sh[0] - m * cg[0] / mb, sh[1] - m * cg[1] / mb];
+}
+const BAT_BUILT = () => M.trim;                               // pack centre as built, from the CAD solve
+const fmtKg = g => g >= 1000 ? (g / 1000).toFixed(2) + " kg" : Math.round(g) + " g";
+
+function update(){
+  const ids = order.filter(isOn), {m, cg} = cgOf(ids), off = Math.hypot(cg[0], cg[1]);
+  for (const p of parts) p.node.visible = isOn(p.c);
+  cgMark.position.set(cg[0], cg[2], -cg[1]); cgMark.visible = $("v-cg").getAttribute("aria-pressed") === "true" && ids.length > 0;
+  $("s-auw").textContent = fmtKg(m);
+  $("s-cg").textContent = ids.length ? off.toFixed(1) + " mm" : "–";
+  $("s-cg").className = off > 5 ? "bad" : "";
+  const bp = [BAT_BUILT()[0] + batteryShift()[0], BAT_BUILT()[1] + batteryShift()[1]];
+  $("s-bat").textContent = isOn("battery") ? `${Math.abs(bp[1]).toFixed(1)} mm ${bp[1] >= 0 ? "back" : "fwd"}` : "off";
+  $("s-thr").textContent = isOn("motors") ? fmtKg(m * 2 / 6) : "–";
+  // side list
+  for (const el of document.querySelectorAll("#list .row")) {
+    const id = el.dataset.id; el.querySelector("input").checked = !!on[id];
+    el.querySelector(".m").textContent = fmtKg(mass[id] + order.filter(k => MOUNTS[k]?.[0] === id).reduce((a, k) => a + mass[k], 0));
+    el.classList.toggle("sel", sel === id);
+  }
+  // balance section
+  const t = trimNeeded();
+  $("b-off").innerHTML = `${off.toFixed(1)} <small>mm from the centre</small>`;
+  $("b-title").textContent = off <= 2 ? "Balanced on the centre of the motor circle" : off <= 5 ? "Close to balanced" : "Off balance: slide the battery";
+  if (t) {
+    const tp = [BAT_BUILT()[0] + t[0], BAT_BUILT()[1] + t[1]], ok = tp[1] >= -40 && tp[1] <= 40 && Math.abs(tp[0]) <= 10;
+    $("b-hint").textContent = `To balance, the pack centre goes to ${tp[0].toFixed(1)} mm in X and ${tp[1].toFixed(1)} mm in Y (back is +). ` +
+      (ok ? "That is within the room on the top plate (Y from −40 to +40 mm)." : "That is beyond the room on the top plate (Y from −40 to +40 mm): move another component instead.");
+    $("b-trim").disabled = !ok;
+  } else { $("b-hint").textContent = "Without the battery there is no trim weight."; $("b-trim").disabled = true; }
+  const byGroup = {}; for (const id of ids) { const g = MOUNTS[id] ? comps[MOUNTS[id][0]].group : comps[id].group; byGroup[g] = (byGroup[g] || 0) + mass[id]; }
+  const mx = Math.max(1, ...Object.values(byGroup));
+  $("bars").innerHTML = GROUPS.filter(g => byGroup[g]).map(g => `<div class="bar${g === "Power" ? " hot" : ""}"><span>${g}</span><i style="width:${byGroup[g] / mx * 100}%"></i><span>${fmtKg(byGroup[g])}</span></div>`).join("");
+  $("b-thrust").textContent = isOn("motors") ? `At ${fmtKg(m)} the six motors together need about ${fmtKg(m * 2)} of full-throttle thrust (${fmtKg(m * 2 / 6)} each) for the usual 2:1 thrust-to-weight. Check the 4006 motor's thrust table with 16 in props on 6S before flying this build.` : "No motors fitted.";
+  drawPlot(ids, cg);
+  // parts table
+  for (const tr of document.querySelectorAll("#ptable tbody tr")) { const id = tr.dataset.id; tr.classList.toggle("off", !isOn(id)); tr.querySelector(".mm").textContent = fmtKg(mass[id]); }
+  if (sel) showCard(sel);
+  try { localStorage.setItem("zd850cfg5", JSON.stringify(snapshot())); } catch (e) {}
+}
+
+function drawPlot(ids, cg){
+  const svg = $("plot"), hex = Array.from({length:6}, (_, k) => [128 * Math.cos(k * Math.PI / 3), 128 * Math.sin(k * Math.PI / 3)]);
+  let s = `<circle r="425" fill="none" stroke="#3a3f46" stroke-dasharray="6 8"/>`;
+  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, x = 425 * Math.cos(a), y = 425 * Math.sin(a);
+    s += `<circle cx="${x}" cy="${y}" r="203" fill="#ffffff06" stroke="#2a2e34"/><line x2="${x}" y2="${y}" stroke="#3a3f46" stroke-width="25" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="23" fill="#c4c9cf"/>`; }
+  s += `<polygon points="${hex.map(p => p.join(",")).join(" ")}" fill="#1b1d21" stroke="#4a515a"/>`;
+  if (isOn("battery")) { const sh = batteryShift(), bx = BAT_BUILT()[0] + sh[0], by = BAT_BUILT()[1] + sh[1];
+    s += `<rect x="${bx - 97.5}" y="${by - 37.5}" width="195" height="75" rx="6" fill="#2e3540" stroke="#7d8793"/><text x="${bx}" y="${by + 5}" text-anchor="middle" fill="#c9ced4" font-size="22">Battery</text>`; }
+  s += `<text x="0" y="-440" text-anchor="middle" fill="#9aa3ad" font-size="22">▲ Front</text>`;
+  const LBL = {jetson:"Jetson", d455:"D455 + servo", gnss:"Mast sensors"};
+  for (const id of ids) { if (["plates","arms","gear","motors","props","escs","battery"].includes(id)) continue;
+    const c = comps[id], r = Math.max(4, Math.sqrt(mass[id]) * 0.9);
+    s += `<circle cx="${c.cg[0]}" cy="${c.cg[1]}" r="${r}" fill="${sel === id ? "#ff4a3d" : "#c9ced4"}" fill-opacity="0.85" stroke="#101215"/>`;
+    if (LBL[id]) s += `<text x="${c.cg[0] + r + 8}" y="${c.cg[1] + 7}" fill="#eef0f2" font-size="21">${LBL[id]}</text>`; }
+  s += `<g stroke="#ff4a3d" stroke-width="4"><line x1="${cg[0] - 22}" y1="${cg[1]}" x2="${cg[0] + 22}" y2="${cg[1]}"/><line x1="${cg[0]}" y1="${cg[1] - 22}" x2="${cg[0]}" y2="${cg[1] + 22}"/></g>`;
+  svg.innerHTML = s;
+}
+
+function select(id){
+  sel = id && sel !== id ? id : null;
+  for (const p of parts) { const lit = !sel || p.c === sel || (MOUNTS[p.c] || []).includes(sel); p.mesh.material.opacity = lit ? 1 : 0.13; p.mesh.material.depthWrite = lit; }
+  $("card").style.display = sel ? "block" : "none";
+  update();
+}
+function showCard(id){
+  const c = comps[id], [where, how] = INFO[id] || ["", ""], files = M.stls[id] || [];
+  $("cname").textContent = c.name; $("cwhere").textContent = how;
+  const est = isEst(id);
+  $("cdl").innerHTML = `<dt>Where</dt><dd>${esc(where)}</dd><dt>Qty</dt><dd>${esc(c.qty)}</dd><dt>Size</dt><dd>${esc(c.dims)}</dd>` +
+    `<dt>Mass</dt><dd><input id="cmass" type="number" min="0" step="0.1" value="${mass[id]}" aria-label="Mass in grams"> g ${est ? '<span class="tag est">estimate</span>' : ""}</dd>` +
+    `<dt>Source</dt><dd>${esc(c.source)}</dd><dt>CG</dt><dd>${c.cg.map(v => v.toFixed(0)).join(", ")} mm</dd>` +
+    (files.length ? `<dt>STL</dt><dd>${files.map(f => `<code>${esc(f.file)}</code>`).join("<br>")}</dd>` : "");
+  $("cmass").addEventListener("change", e => { const v = parseFloat(e.target.value); if (v >= 0) { mass[id] = v; update(); } });
+}
+
+// --------------------------------------------------------------- page content
+function render(){
+  const main = order.filter(id => !MOUNTS[id]);
+  $("list").innerHTML = GROUPS.map(g => { const ids = main.filter(id => comps[id].group === g); if (!ids.length) return "";
+    return `<h4>${g}</h4>` + ids.map(id => { const mts = order.filter(k => MOUNTS[k]?.[0] === id);
+      return `<div class="row" data-id="${id}"><label class="sw"><input type="checkbox" id="t-${id}" aria-label="Fit ${esc(comps[id].name)}"><span></span></label>` +
+        `<div class="n">${esc(comps[id].name)}${mts.length ? `<small>with ${mts.map(k => esc(comps[k].name.toLowerCase())).join(", ")}</small>` : ""}</div><span class="m"></span></div>`; }).join(""); }).join("");
+  for (const el of document.querySelectorAll("#list .row")) {
+    const id = el.dataset.id, cb = el.querySelector("input");
+    cb.addEventListener("change", () => { on[id] = cb.checked; if (!cb.checked && sel === id) select(null); else update(); });
+    el.addEventListener("click", ev => { if (!ev.target.closest(".sw")) select(id); });
+  }
+  $("ptable").tBodies[0].innerHTML = order.map(id => { const c = comps[id];
+    return `<tr data-id="${id}"><td>${esc(c.name)}</td><td>${esc(MOUNTS[id] ? "Mounts" : c.group)}</td><td>${esc(c.qty)}</td><td>${esc(c.dims)}</td><td class="num mm"></td><td>${isEst(id) ? '<span class="tag est">estimate</span> ' : ""}${esc(c.source.replace(/^estimate ?\(?|\)$/g, "") || "")}</td></tr>`; }).join("");
+  const fg = [...GROUPS, "Mounts"].map(g => [g, order.filter(id => (MOUNTS[id] ? "Mounts" : comps[id].group) === g && M.stls[id])]);
+  $("flist").innerHTML = fg.filter(([, ids]) => ids.length).map(([g, ids]) => `<div class="g"><h3>${g}</h3><ul>${ids.flatMap(id => M.stls[id]).map(f =>
+    `<li><code>${esc(f.file)}</code><span class="muted">×${esc(f.qty)}</span></li>`).join("")}</ul></div>`).join("") +
+    `<div class="g"><h3>Assemblies</h3><ul>${(M.stls._assembly || []).map(f => `<li><code>${esc(f.file)}</code><span class="muted">${esc(f.what)}</span></li>`).join("")}</ul></div>`;
+}
+
+function setPreset(list){ for (const id of order) if (!MOUNTS[id]) on[id] = !list || list.includes(id); update(); }
+
+// events
+for (const k in VIEWS) $(k).addEventListener("click", () => goView(k));
+$("v-exp").addEventListener("click", () => { explodeTo = explodeTo ? 0 : 1; $("v-exp").setAttribute("aria-pressed", !!explodeTo); });
+$("v-cg").addEventListener("click", () => { $("v-cg").setAttribute("aria-pressed", $("v-cg").getAttribute("aria-pressed") !== "true"); update(); });
+$("cardx").addEventListener("click", () => select(null));
+$("p-frame").addEventListener("click", () => setPreset(PRESETS["p-frame"]));
+$("p-fly").addEventListener("click", () => setPreset(PRESETS["p-fly"]));
+$("p-all").addEventListener("click", () => setPreset(null));
+$("b-trim").addEventListener("click", () => { const t = trimNeeded(); if (t) { slid = t; update(); } });
+$("b-reset").addEventListener("click", () => { slid = null; update(); });
+controls.addEventListener("start", () => { camT = 1; for (const k in VIEWS) $(k).setAttribute("aria-pressed", false); });
+addEventListener("claude:export", e => e.detail.setRows("#ptable", order.map(id => ({Component:comps[id].name, Fitted:isOn(id) ? "yes" : "no",
+  Qty:comps[id].qty, Size:comps[id].dims, "Mass g":mass[id], Source:comps[id].source}))));
+
+function start(saved){
+  order = Object.keys(M.components); comps = M.components;
+  for (const id of order) { on[id] = true; mass[id] = comps[id].mass_g; }
+  let s = saved && saved.on ? saved : null;
+  if (!s) try { s = JSON.parse(localStorage.getItem("zd850cfg5")); } catch (e) {}
+  if (s) { for (const id of order) { if (id in (s.on || {})) on[id] = !!s.on[id]; if (typeof s.mass?.[id] === "number") mass[id] = s.mass[id]; } slid = s.slid || null; }
+  render(); build(); update();
+}
+
+(async () => {
+  try {
+    const res = await fetch("model.json");
+    const reader = res.body.getReader(), chunks = []; let got = 0;
+    for (;;) { const {done, value} = await reader.read(); if (done) break; chunks.push(value); got += value.length;
+      $("load").textContent = `Loading the SolidCraft model… ${(got / 1e6).toFixed(1)} MB`; }
+    const all = new Uint8Array(got); let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; }
+    M = JSON.parse(new TextDecoder().decode(all));
+    const h = window.claude?.hot;
+    if (h?.ready) h.ready(d => start(d)); else start(h?.data ?? null);
+  } catch (err) { $("load").textContent = "The model could not load."; }
+})();
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
